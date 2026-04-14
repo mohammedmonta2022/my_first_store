@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>متجري - التسوق عبر الإنترنت</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        amazon: {
+                            DEFAULT: '#232f3e',
+                            light: '#37475a',
+                            orange: '#f0c14b',
+                            orangeHover: '#ddb347',
+                            bg: '#eaeded'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap');
+        body { font-family: 'Tajawal', sans-serif; background-color: #eaeded; }
+        .hidden-view { display: none !important; }
+        .toast { transition: all 0.3s ease; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #888; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+    </style>
+</head>
+<body class="text-gray-800 antialiased overflow-x-hidden">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-5 left-1/2 transform -translate-x-1/2 z-50 flex flex-col gap-2"></div>
+
+    <!-- MAIN APP WRAPPER -->
+    <div id="app">
+
+        <!-- 1. LOADING VIEW -->
+        <div id="view-loading" class="flex h-screen w-screen items-center justify-center bg-white fixed z-40">
+            <div class="text-center">
+                <i class="fas fa-circle-notch fa-spin text-5xl text-amazon-orange mb-4"></i>
+                <h2 class="text-xl font-bold text-gray-700">جاري التحميل...</h2>
+            </div>
+        </div>
+
+        <!-- 2. AUTHENTICATION VIEW -->
+        <div id="view-auth" class="hidden-view min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+            <div class="max-w-md w-full space-y-8 bg-white p-8 rounded-xl shadow-lg border border-gray-200">
+                <div class="text-center">
+                    <i class="fas fa-shopping-cart text-5xl text-amazon-orange"></i>
+                    <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900" id="auth-title">تسجيل الدخول</h2>
+                </div>
+                
+                <!-- Login Form -->
+                <form id="form-login" class="mt-8 space-y-6">
+                    <div class="rounded-md shadow-sm -space-y-px">
+                        <div>
+                            <input id="login-email" name="email" type="email" required class="appearance-none rounded-none relative block w-full px-3 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-none focus:ring-amazon focus:border-amazon focus:z-10 sm:text-sm" placeholder="البريد الإلكتروني">
+                        </div>
+                        <div>
+                            <input id="login-password" name="password" type="password" required class="appearance-none rounded-none relative block w-full px-3 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-b-md focus:outline-none focus:ring-amazon focus:border-amazon focus:z-10 sm:text-sm" placeholder="كلمة المرور">
+                        </div>
+                    </div>
+                    <div>
+                        <button type="submit" class="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-bold rounded-md text-amazon bg-amazon-orange hover:bg-amazon-orangeHover focus:outline-none">
+                            دخول
+                        </button>
+                    </div>
+                    <div class="text-center mt-4">
+                        <p class="text-sm text-gray-600">ليس لديك حساب؟ <a href="#" id="toggle-to-register" class="font-bold text-amazon hover:text-amazon-light">إنشاء حساب جديد</a></p>
+                    </div>
+                </form>
+
+                <!-- Register Form -->
+                <form id="form-register" class="mt-8 space-y-6 hidden-view">
+                    <div class="rounded-md shadow-sm space-y-3">
+                        <input id="reg-name" type="text" required class="appearance-none relative block w-full px-3 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-amazon focus:border-amazon sm:text-sm" placeholder="الاسم الكامل">
+                        <input id="reg-email" type="email" required class="appearance-none relative block w-full px-3 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-amazon focus:border-amazon sm:text-sm" placeholder="البريد الإلكتروني">
+                        <input id="reg-password" type="password" required class="appearance-none relative block w-full px-3 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-amazon focus:border-amazon sm:text-sm" placeholder="كلمة المرور (6 أحرف على الأقل)">
+                        
+                        <div class="mt-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">نوع الحساب</label>
+                            <div class="grid grid-cols-2 gap-4">
+                                <label class="border p-3 flex items-center cursor-pointer rounded-md hover:bg-gray-50 transition">
+                                    <input type="radio" name="role" value="buyer" checked class="form-radio text-amazon h-4 w-4">
+                                    <span class="mr-2 text-sm text-gray-900"><i class="fas fa-shopping-bag text-gray-500 ml-1"></i> مشتري</span>
+                                </label>
+                                <label class="border p-3 flex items-center cursor-pointer rounded-md hover:bg-gray-50 transition">
+                                    <input type="radio" name="role" value="seller" class="form-radio text-amazon h-4 w-4">
+                                    <span class="mr-2 text-sm text-gray-900"><i class="fas fa-store text-gray-500 ml-1"></i> بائع</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <button type="submit" class="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-bold rounded-md text-amazon bg-amazon-orange hover:bg-amazon-orangeHover focus:outline-none">
+                            إنشاء حساب
+                        </button>
+                    </div>
+                    <div class="text-center mt-4">
+                        <p class="text-sm text-gray-600">لديك حساب بالفعل؟ <a href="#" id="toggle-to-login" class="font-bold text-amazon hover:text-amazon-light">تسجيل الدخول</a></p>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 3. SELLER ONBOARDING VIEW -->
+        <div id="view-seller-setup" class="hidden-view min-h-screen flex items-center justify-center py-12 px-4">
+            <div class="max-w-lg w-full bg-white p-8 rounded-xl shadow-lg">
+                <h2 class="text-2xl font-bold text-center text-gray-800 mb-6">إعداد متجرك الجديد <i class="fas fa-store text-amazon-orange"></i></h2>
+                <form id="form-setup-store" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">اسم المتجر</label>
+                        <input type="text" id="store-name" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-amazon focus:border-amazon">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">رابط صورة/شعار المتجر</label>
+                        <input type="url" id="store-image" required placeholder="https://example.com/logo.jpg" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-amazon focus:border-amazon text-left" dir="ltr">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">تخصص المتجر</label>
+                        <select id="store-category" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-amazon focus:border-amazon">
+                            <option value="إلكترونيات">إلكترونيات</option>
+                            <option value="ملابس وموضة">ملابس وموضة</option>
+                            <option value="منزل ومطبخ">منزل ومطبخ</option>
+                            <option value="ألعاب">ألعاب</option>
+                            <option value="أخرى">أخرى</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="w-full flex justify-center py-3 px-4 border border-transparent text-sm font-bold rounded-md text-white bg-amazon hover:bg-amazon-light">
+                        تأكيد وإنشاء المتجر
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 4. SELLER DASHBOARD VIEW -->
+        <div id="view-seller-dashboard" class="hidden-view min-h-screen bg-gray-100 flex flex-col md:flex-row">
+            <!-- Sidebar -->
+            <div class="w-full md:w-64 bg-amazon text-white flex flex-col">
+                <div class="p-6 text-center border-b border-amazon-light">
+                    <img id="dashboard-store-img" src="" alt="Store" class="w-20 h-20 rounded-full mx-auto mb-3 object-cover border-2 border-amazon-orange hidden">
+                    <h2 id="dashboard-store-name" class="text-xl font-bold">لوحة التحكم</h2>
+                    <p class="text-sm text-gray-300 mt-1">بائع</p>
+                </div>
+                <nav class="flex-1 px-4 py-6 space-y-2">
+                    <button onclick="switchSellerTab('products')" class="seller-tab-btn w-full flex items-center px-4 py-3 bg-amazon-light text-white rounded-md transition" data-target="tab-products">
+                        <i class="fas fa-box w-6"></i> منتجاتي
+                    </button>
+                    <button onclick="switchSellerTab('add-product')" class="seller-tab-btn w-full flex items-center px-4 py-3 hover:bg-amazon-light text-gray-300 hover:text-white rounded-md transition" data-target="tab-add-product">
+                        <i class="fas fa-plus-circle w-6"></i> إضافة منتج
+                    </button>
+                    <button onclick="switchSellerTab('earnings')" class="seller-tab-btn w-full flex items-center px-4 py-3 hover:bg-amazon-light text-gray-300 hover:text-white rounded-md transition" data-target="tab-earnings">
+                        <i class="fas fa-chart-line w-6"></i> أرباحي
+                    </button>
+                    <button onclick="switchSellerTab('buyers')" class="seller-tab-btn w-full flex items-center px-4 py-3 hover:bg-amazon-light text-gray-300 hover:text-white rounded-md transition" data-target="tab-buyers">
+                        <i class="fas fa-users w-6"></i> قائمة المشترين
+                    </button>
+                    <button onclick="switchSellerTab('reviews')" class="seller-tab-btn w-full flex items-center px-4 py-3 hover:bg-amazon-light text-gray-300 hover:text-white rounded-md transition" data-target="tab-reviews">
+                        <i class="fas fa-star w-6"></i> تقييماتي
+                    </button>
+                </nav>
+                <div class="p-4 border-t border-amazon-light">
+                    <button onclick="handleLogout()" class="w-full flex items-center px-4 py-2 text-red-400 hover:text-red-300 transition">
+                        <i class="fas fa-sign-out-alt w-6"></i> تسجيل خروج
+                    </button>
+                </div>
+            </div>
+
+            <!-- Dashboard Content -->
+            <div class="flex-1 p-6 md:p-10 overflow-y-auto">
+                <!-- Tab: My Products -->
+                <div id="tab-products" class="seller-tab">
+                    <h2 class="text-2xl font-bold mb-6 text-gray-800">منتجاتي</h2>
+                    <div id="seller-products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- Products will be loaded here -->
+                    </div>
+                </div>
+
+                <!-- Tab: Add Product -->
+                <div id="tab-add-product" class="seller-tab hidden-view">
+                    <h2 class="text-2xl font-bold mb-6 text-gray-800">إضافة منتج جديد</h2>
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200 max-w-2xl">
+                        <form id="form-add-product" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">اسم المنتج</label>
+                                <input type="text" id="prod-name" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">رابط صورة المنتج</label>
+                                <input type="url" id="prod-image" required placeholder="https://..." class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md text-left" dir="ltr">
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700">السعر ($)</label>
+                                    <input type="number" id="prod-price" required min="1" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700">الكمية المتوفرة</label>
+                                    <input type="number" id="prod-qty" required min="1" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">وصف المنتج</label>
+                                <textarea id="prod-desc" required rows="4" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md"></textarea>
+                            </div>
+                            <button type="submit" class="bg-amazon text-white px-6 py-2 rounded-md font-bold hover:bg-amazon-light">أضف المنتج</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Tab: Earnings -->
+                <div id="tab-earnings" class="seller-tab hidden-view">
+                    <h2 class="text-2xl font-bold mb-6 text-gray-800">دراسات وأرباح</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                        <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200 border-r-4 border-r-amazon-orange">
+                            <h3 class="text-gray-500 text-sm font-bold mb-2">إجمالي الأرباح</h3>
+                            <p class="text-3xl font-bold text-gray-800" id="stat-total-revenue">$0</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200 border-r-4 border-r-blue-500">
+                            <h3 class="text-gray-500 text-sm font-bold mb-2">عدد المنتجات المباعة</h3>
+                            <p class="text-3xl font-bold text-gray-800" id="stat-total-items">0</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200 border-r-4 border-r-green-500">
+                            <h3 class="text-gray-500 text-sm font-bold mb-2">أكثر منتج مبيعاً</h3>
+                            <p class="text-xl font-bold text-gray-800 truncate" id="stat-top-product">لا يوجد بيانات</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Buyers/Orders -->
+                <div id="tab-buyers" class="seller-tab hidden-view">
+                    <h2 class="text-2xl font-bold mb-6 text-gray-800">قائمة المشترين والطلبات</h2>
+                    <div class="bg-white rounded-lg shadow-sm overflow-hidden border border-gray-200 overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">المنتج</th>
+                                    <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">المشتري (العنوان)</th>
+                                    <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">الكمية</th>
+                                    <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">الإجمالي</th>
+                                    <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">التاريخ</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200" id="seller-orders-tbody">
+                                <!-- Orders will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tab: Reviews -->
+                <div id="tab-reviews" class="seller-tab hidden-view">
+                    <h2 class="text-2xl font-bold mb-6 text-gray-800">تقييماتي</h2>
+                    <div class="bg-white p-10 rounded-lg shadow-sm text-center border border-gray-200">
+                        <i class="fas fa-star text-5xl text-yellow-400 mb-4"></i>
+                        <h3 class="text-xl font-bold text-gray-800">تقييم المتجر: 4.8 / 5</h3>
+                        <p class="text-gray-500 mt-2">لا توجد مراجعات نصية جديدة حتى الآن.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. BUYER VIEW (AMAZON STYLE) -->
+        <div id="view-buyer-home" class="hidden-view min-h-screen flex flex-col">
+            <!-- Header -->
+            <header class="bg-amazon text-white sticky top-0 z-30">
+                <div class="flex items-center justify-between px-4 py-3 max-w-7xl mx-auto">
+                    <!-- Logo -->
+                    <div class="flex items-center gap-2 cursor-pointer" onclick="showBuyerHome()">
+                        <i class="fas fa-shopping-cart text-amazon-orange text-2xl"></i>
+                        <span class="text-xl font-bold tracking-wider">متجري</span>
+                    </div>
+
+                    <!-- Search -->
+                    <div class="flex-1 mx-6 hidden md:flex rounded-md overflow-hidden focus-within:ring-2 focus-within:ring-amazon-orange">
+                        <input type="text" id="search-input" placeholder="ابحث عن منتج..." class="w-full px-4 py-2 text-gray-900 focus:outline-none">
+                        <button onclick="searchProducts()" class="bg-amazon-orange hover:bg-amazon-orangeHover px-6 text-amazon transition">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="flex items-center gap-6">
+                        <div class="text-sm cursor-pointer hover:border-white border border-transparent p-1 rounded" onclick="handleLogout()">
+                            <p class="text-gray-300">مرحباً</p>
+                            <p class="font-bold">تسجيل خروج</p>
+                        </div>
+                        <div class="flex items-center cursor-pointer hover:border-white border border-transparent p-1 rounded" onclick="showCart()">
+                            <div class="relative">
+                                <i class="fas fa-shopping-cart text-3xl"></i>
+                                <span id="cart-badge" class="absolute -top-2 -right-2 bg-amazon-orange text-amazon font-bold rounded-full h-5 w-5 flex items-center justify-center text-xs">0</span>
+                            </div>
+                            <span class="font-bold ml-2 hidden sm:block">السلة</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- Mobile Search -->
+                <div class="md:hidden px-4 pb-3">
+                    <div class="flex rounded-md overflow-hidden">
+                        <input type="text" id="search-input-mobile" placeholder="ابحث..." class="w-full px-4 py-2 text-gray-900 focus:outline-none">
+                        <button onclick="searchProducts(true)" class="bg-amazon-orange px-4 text-amazon">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Content Grid -->
+            <main class="flex-1 max-w-7xl mx-auto w-full px-4 py-8">
+                <div id="buyer-products-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                    <!-- Products loaded here -->
+                </div>
+            </main>
+        </div>
+
+        <!-- 6. CART & CHECKOUT VIEW -->
+        <div id="view-cart" class="hidden-view min-h-screen flex flex-col bg-gray-100">
+            <!-- Header (Simple) -->
+            <header class="bg-amazon text-white">
+                <div class="flex items-center justify-between px-4 py-3 max-w-7xl mx-auto">
+                    <div class="flex items-center gap-2 cursor-pointer" onclick="showBuyerHome()">
+                        <i class="fas fa-arrow-right"></i>
+                        <span class="text-xl font-bold">العودة للتسوق</span>
+                    </div>
+                    <span class="text-xl font-bold text-amazon-orange">سلة المشتريات</span>
+                </div>
+            </header>
+
+            <main class="flex-1 max-w-7xl mx-auto w-full px-4 py-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Cart Items -->
+                <div class="lg:col-span-2">
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                        <h2 class="text-2xl font-bold mb-6 text-gray-800 border-b pb-4">المنتجات في السلة</h2>
+                        <div id="cart-items-container" class="space-y-6">
+                            <!-- Items here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Checkout Form -->
+                <div class="lg:col-span-1">
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200 sticky top-6">
+                        <h3 class="text-lg font-bold mb-2">إجمالي الطلب: <span id="cart-total-price" class="text-amazon-orange text-2xl ml-2">$0</span></h3>
+                        <hr class="my-4">
+                        <h4 class="font-bold text-gray-700 mb-4">عنوان التوصيل</h4>
+                        <form id="form-checkout" class="space-y-4">
+                            <div>
+                                <input type="text" id="addr-city" required placeholder="اسم المدينة" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-amazon focus:border-amazon text-sm">
+                            </div>
+                            <div>
+                                <input type="text" id="addr-district" required placeholder="اسم الحي" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-amazon focus:border-amazon text-sm">
+                            </div>
+                            <div>
+                                <input type="text" id="addr-street" required placeholder="اسم الشارع" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-amazon focus:border-amazon text-sm">
+                            </div>
+                            <div>
+                                <input type="text" id="addr-compound" required placeholder="رقم المجمع السكني / المبنى" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-amazon focus:border-amazon text-sm">
+                            </div>
+                            <button type="submit" id="btn-submit-order" class="w-full bg-amazon-orange hover:bg-amazon-orangeHover text-amazon font-bold py-3 rounded-md shadow transition mt-4">
+                                تأكيد الطلب
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+    </div>
+
+    <script type="module">
+        // Firebase Configuration (Provided by user)
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, getDocs, doc, setDoc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyClxMSR8akkGBv9fWrDiYKWZmX9zOJsyzM",
+            authDomain: "aplfk-75057.firebaseapp.com",
+            projectId: "aplfk-75057",
+            storageBucket: "aplfk-75057.firebasestorage.app",
+            messagingSenderId: "324243423961",
+            appId: "1:324243423961:web:371ee2a43a06780ba934c8",
+            measurementId: "G-4VDGEJV1WF"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // --- Global State ---
+        let currentUser = null;
+        let userData = null;
+        let allProducts = [];
+        let myCart = [];
+
+        // --- UI Utilities ---
+        function setView(viewId) {
+            document.querySelectorAll('#app > div').forEach(el => el.classList.add('hidden-view'));
+            document.getElementById(viewId).classList.remove('hidden-view');
+            window.scrollTo(0,0);
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgColor = type === 'success' ? 'bg-green-600' : (type === 'error' ? 'bg-red-600' : 'bg-blue-600');
+            toast.className = `${bgColor} text-white px-6 py-3 rounded shadow-lg text-sm font-bold flex items-center gap-2 toast`;
+            toast.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'}"></i> ${message}`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        window.switchSellerTab = (tabName) => {
+            document.querySelectorAll('.seller-tab').forEach(el => el.classList.add('hidden-view'));
+            document.getElementById('tab-' + tabName).classList.remove('hidden-view');
+            
+            document.querySelectorAll('.seller-tab-btn').forEach(btn => {
+                btn.classList.remove('bg-amazon-light', 'text-white');
+                btn.classList.add('text-gray-300');
+            });
+            document.querySelector(`[data-target="tab-${tabName}"]`).classList.add('bg-amazon-light', 'text-white');
+            document.querySelector(`[data-target="tab-${tabName}"]`).classList.remove('text-gray-300');
+        };
+
+        // --- Auth Listeners & Logic ---
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                currentUser = user;
+                // Fetch user data from firestore
+                try {
+                    const docSnap = await getDoc(doc(db, 'users', user.uid));
+                    if (docSnap.exists()) {
+                        userData = docSnap.data();
+                        routeUser();
+                    } else {
+                        // Edge case: user in auth but no doc
+                        await signOut(auth);
+                        setView('view-auth');
+                    }
+                } catch (e) {
+                    console.error(e);
+                    showToast('حدث خطأ في جلب البيانات', 'error');
+                }
+            } else {
+                currentUser = null;
+                userData = null;
+                setView('view-auth');
+            }
+        });
+
+        function routeUser() {
+            if (userData.role === 'seller') {
+                if (!userData.storeName) {
+                    setView('view-seller-setup');
+                } else {
+                    initSellerDashboard();
+                    setView('view-seller-dashboard');
+                }
+            } else {
+                initBuyerHome();
+                setView('view-buyer-home');
+            }
+        }
+
+        // Toggles in Auth View
+        document.getElementById('toggle-to-register').addEventListener('click', (e) => {
+            e.preventDefault();
+            document.getElementById('form-login').classList.add('hidden-view');
+            document.getElementById('form-register').classList.remove('hidden-view');
+            document.getElementById('auth-title').innerText = 'إنشاء حساب جديد';
+        });
+
+        document.getElementById('toggle-to-login').addEventListener('click', (e) => {
+            e.preventDefault();
+            document.getElementById('form-register').classList.add('hidden-view');
+            document.getElementById('form-login').classList.remove('hidden-view');
+            document.getElementById('auth-title').innerText = 'تسجيل الدخول';
+        });
+
+        // Login Submit
+        document.getElementById('form-login').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            setView('view-loading');
+            const email = document.getElementById('login-email').value;
+            const pass = document.getElementById('login-password').value;
+            try {
+                await signInWithEmailAndPassword(auth, email, pass);
+                // routing handled by onAuthStateChanged
+            } catch (error) {
+                setView('view-auth');
+                showToast('البريد الإلكتروني أو كلمة المرور غير صحيحة', 'error');
+            }
+        });
+
+        // Register Submit
+        document.getElementById('form-register').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            setView('view-loading');
+            const name = document.getElementById('reg-name').value;
+            const email = document.getElementById('reg-email').value;
+            const pass = document.getElementById('reg-password').value;
+            const role = document.querySelector('input[name="role"]:checked').value;
+            
+            try {
+                const userCredential = await createUserWithEmailAndPassword(auth, email, pass);
+                const uid = userCredential.user.uid;
+                // Create user doc
+                await setDoc(doc(db, 'users', uid), {
+                    uid, name, email, role, createdAt: new Date().toISOString()
+                });
+                // routing handled by onAuthStateChanged
+            } catch (error) {
+                setView('view-auth');
+                showToast(error.message, 'error');
+            }
+        });
+
+        window.handleLogout = async () => {
+            setView('view-loading');
+            await signOut(auth);
+            myCart = [];
+            updateCartBadge();
+        };
+
+        // --- Seller Features ---
+        // Setup Store
+        document.getElementById('form-setup-store').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const sName = document.getElementById('store-name').value;
+            const sImg = document.getElementById('store-image').value;
+            const sCat = document.getElementById('store-category').value;
+            
+            setView('view-loading');
+            try {
+                await updateDoc(doc(db, 'users', currentUser.uid), {
+                    storeName: sName,
+                    storeImage: sImg,
+                    storeCategory: sCat
+                });
+                userData.storeName = sName;
+                userData.storeImage = sImg;
+                initSellerDashboard();
+                setView('view-seller-dashboard');
+                showToast('تم إنشاء متجرك بنجاح!');
+            } catch (err) {
+                setView('view-seller-setup');
+                showToast('حدث خطأ أثناء الإنشاء', 'error');
+            }
+        });
+
+        async function initSellerDashboard() {
+            // Setup Header
+            document.getElementById('dashboard-store-name').innerText = userData.storeName;
+            if (userData.storeImage) {
+                const imgEl = document.getElementById('dashboard-store-img');
+                imgEl.src = userData.storeImage;
+                imgEl.classList.remove('hidden');
+            }
+
+            // Load Data
+            await loadSellerProducts();
+            await loadSellerOrders();
+        }
+
+        document.getElementById('form-add-product').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('prod-name').value;
+            const image = document.getElementById('prod-image').value;
+            const price = parseFloat(document.getElementById('prod-price').value);
+            const qty = parseInt(document.getElementById('prod-qty').value);
+            const desc = document.getElementById('prod-desc').value;
+
+            try {
+                await addDoc(collection(db, 'products'), {
+                    sellerId: currentUser.uid,
+                    storeName: userData.storeName,
+                    name, image, price, qty, desc,
+                    createdAt: new Date().toISOString()
+                });
+                showToast('تم إضافة المنتج بنجاح');
+                document.getElementById('form-add-product').reset();
+                switchSellerTab('products');
+                loadSellerProducts();
+            } catch (err) {
+                showToast('خطأ في الإضافة', 'error');
+            }
+        });
+
+        async function loadSellerProducts() {
+            const container = document.getElementById('seller-products-grid');
+            container.innerHTML = '<p class="text-gray-500 col-span-full">جاري التحميل...</p>';
+            try {
+                // Fetch all and filter (safe approach without composite indexes)
+                const snapshot = await getDocs(collection(db, 'products'));
+                const myProds = [];
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    if (data.sellerId === currentUser.uid) {
+                        myProds.push({ id: doc.id, ...data });
+                    }
+                });
+
+                if (myProds.length === 0) {
+                    container.innerHTML = '<p class="text-gray-500 col-span-full">لا يوجد منتجات في متجرك حتى الآن.</p>';
+                    return;
+                }
+
+                container.innerHTML = myProds.map(p => `
+                    <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+                        <img src="${p.image}" alt="${p.name}" class="w-full h-48 object-cover" onerror="this.src='https://via.placeholder.com/300?text=بدون+صورة'">
+                        <div class="p-4">
+                            <h3 class="font-bold text-lg text-gray-800 truncate">${p.name}</h3>
+                            <p class="text-gray-500 text-sm mt-1 line-clamp-2">${p.desc}</p>
+                            <div class="mt-4 flex justify-between items-center">
+                                <span class="font-bold text-amazon-orange text-xl">$${p.price}</span>
+                                <span class="text-xs bg-gray-100 px-2 py-1 rounded text-gray-600">الكمية: ${p.qty}</span>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (err) {
+                console.error(err);
+                container.innerHTML = '<p class="text-red-500">حدث خطأ في التحميل.</p>';
+            }
+        }
+
+        async function loadSellerOrders() {
+            const tbody = document.getElementById('seller-orders-tbody');
+            tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4">جاري التحميل...</td></tr>';
+            try {
+                const snapshot = await getDocs(collection(db, 'orders'));
+                const myOrders = [];
+                let totalRev = 0;
+                let totalItems = 0;
+                let productSales = {};
+
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    if (data.sellerId === currentUser.uid) {
+                        myOrders.push(data);
+                        totalRev += (data.price * data.quantity);
+                        totalItems += data.quantity;
+                        
+                        if(!productSales[data.productName]) productSales[data.productName] = 0;
+                        productSales[data.productName] += data.quantity;
+                    }
+                });
+
+                // Update Earnings Stats
+                document.getElementById('stat-total-revenue').innerText = `$${totalRev.toFixed(2)}`;
+                document.getElementById('stat-total-items').innerText = totalItems;
+                
+                let topProd = 'لا يوجد';
+                let maxSold = 0;
+                for (let p in productSales) {
+                    if (productSales[p] > maxSold) {
+                        maxSold = productSales[p];
+                        topProd = p;
+                    }
+                }
+                document.getElementById('stat-top-product').innerText = topProd;
+
+                // Update Table
+                if (myOrders.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-gray-500">لا توجد طلبات بعد.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = myOrders.map(o => {
+                    const date = new Date(o.createdAt).toLocaleDateString('ar-EG');
+                    const addr = o.address;
+                    const addressStr = `${addr.city}، ${addr.district}، ${addr.street}، مجمع ${addr.compound}`;
+                    return `
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">${o.productName}</td>
+                            <td class="px-6 py-4 text-sm text-gray-500">
+                                <div class="max-w-xs truncate" title="${addressStr}">${addressStr}</div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${o.quantity}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-amazon-orange">$${(o.price * o.quantity).toFixed(2)}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${date}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+            } catch (err) {
+                console.error(err);
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-red-500">حدث خطأ</td></tr>';
+            }
+        }
+
+        // --- Buyer Features ---
+        async function initBuyerHome() {
+            document.getElementById('search-input').value = '';
+            document.getElementById('search-input-mobile').value = '';
+            const container = document.getElementById('buyer-products-grid');
+            container.innerHTML = '<div class="col-span-full text-center py-10"><i class="fas fa-spinner fa-spin text-3xl text-amazon-orange"></i></div>';
+            
+            try {
+                const snapshot = await getDocs(collection(db, 'products'));
+                allProducts = [];
+                snapshot.forEach(doc => {
+                    allProducts.push({ id: doc.id, ...doc.data() });
+                });
+                renderBuyerProducts(allProducts);
+            } catch (err) {
+                container.innerHTML = '<p class="col-span-full text-center text-red-500">حدث خطأ أثناء جلب المنتجات</p>';
+            }
+        }
+
+        window.showBuyerHome = () => {
+            if(userData.role === 'buyer'){
+                setView('view-buyer-home');
+            }
+        };
+
+        function renderBuyerProducts(productsArray) {
+            const container = document.getElementById('buyer-products-grid');
+            if (productsArray.length === 0) {
+                container.innerHTML = '<div class="col-span-full text-center py-10 text-xl text-gray-500">لا توجد منتجات مطابقة لطلبك.</div>';
+                return;
+            }
+
+            container.innerHTML = productsArray.map(p => `
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 flex flex-col hover:shadow-lg transition">
+                    <img src="${p.image}" alt="${p.name}" class="w-full h-48 object-contain mb-4" onerror="this.src='https://via.placeholder.com/300?text=بدون+صورة'">
+                    <h3 class="font-bold text-gray-800 text-lg leading-tight line-clamp-2 mb-1">${p.name}</h3>
+                    <p class="text-xs text-blue-600 mb-2">متجر: ${p.storeName || 'غير معروف'}</p>
+                    <div class="flex items-center mb-3">
+                        <i class="fas fa-star text-amazon-orange text-xs"></i>
+                        <i class="fas fa-star text-amazon-orange text-xs"></i>
+                        <i class="fas fa-star text-amazon-orange text-xs"></i>
+                        <i class="fas fa-star text-amazon-orange text-xs"></i>
+                        <i class="fas fa-star-half-alt text-amazon-orange text-xs"></i>
+                        <span class="text-xs text-blue-500 mr-2 hover:underline cursor-pointer">تقييمات</span>
+                    </div>
+                    <div class="mt-auto">
+                        <div class="text-2xl font-extrabold text-gray-900 mb-3">$${p.price} <span class="text-xs text-gray-500 font-normal">شحن مجاني</span></div>
+                        <button onclick="addToCart('${p.id}')" class="w-full bg-amazon-orange hover:bg-amazon-orangeHover text-amazon font-bold py-2 rounded-full shadow-sm text-sm transition">
+                            أضف إلى السلة
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        window.searchProducts = (isMobile = false) => {
+            const val = document.getElementById(isMobile ? 'search-input-mobile' : 'search-input').value.toLowerCase();
+            const filtered = allProducts.filter(p => p.name.toLowerCase().includes(val) || p.desc.toLowerCase().includes(val));
+            renderBuyerProducts(filtered);
+        };
+
+        window.addToCart = (productId) => {
+            const product = allProducts.find(p => p.id === productId);
+            if (!product) return;
+            
+            const existing = myCart.find(item => item.id === productId);
+            if (existing) {
+                existing.cartQty += 1;
+            } else {
+                myCart.push({ ...product, cartQty: 1 });
+            }
+            updateCartBadge();
+            showToast('تمت الإضافة للسلة');
+        };
+
+        function updateCartBadge() {
+            const total = myCart.reduce((sum, item) => sum + item.cartQty, 0);
+            document.getElementById('cart-badge').innerText = total;
+        }
+
+        window.showCart = () => {
+            setView('view-cart');
+            renderCartItems();
+        };
+
+        function renderCartItems() {
+            const container = document.getElementById('cart-items-container');
+            const totalEl = document.getElementById('cart-total-price');
+            
+            if (myCart.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10">
+                        <i class="fas fa-shopping-cart text-6xl text-gray-300 mb-4"></i>
+                        <h3 class="text-xl font-bold text-gray-600">سلتك فارغة حالياً</h3>
+                        <button onclick="showBuyerHome()" class="mt-4 text-blue-600 hover:underline">العودة للتسوق</button>
+                    </div>`;
+                totalEl.innerText = '$0.00';
+                document.getElementById('btn-submit-order').disabled = true;
+                document.getElementById('btn-submit-order').classList.add('opacity-50', 'cursor-not-allowed');
+                return;
+            }
+
+            document.getElementById('btn-submit-order').disabled = false;
+            document.getElementById('btn-submit-order').classList.remove('opacity-50', 'cursor-not-allowed');
+
+            let total = 0;
+            container.innerHTML = myCart.map((item, index) => {
+                total += (item.price * item.cartQty);
+                return `
+                    <div class="flex gap-4 border-b border-gray-100 pb-4 last:border-0">
+                        <img src="${item.image}" class="w-24 h-24 object-contain bg-gray-50 rounded p-1">
+                        <div class="flex-1">
+                            <h4 class="font-bold text-gray-800">${item.name}</h4>
+                            <p class="text-sm text-green-600 font-bold my-1">متوفر</p>
+                            <div class="flex items-center gap-4 mt-2">
+                                <span class="font-bold text-lg text-amazon-orange">$${item.price}</span>
+                                <div class="flex items-center border rounded">
+                                    <button type="button" onclick="updateCartQty(${index}, -1)" class="px-2 bg-gray-100 hover:bg-gray-200">-</button>
+                                    <span class="px-4 text-sm">${item.cartQty}</span>
+                                    <button type="button" onclick="updateCartQty(${index}, 1)" class="px-2 bg-gray-100 hover:bg-gray-200">+</button>
+                                </div>
+                                <button type="button" onclick="removeFromCart(${index})" class="text-sm text-red-500 hover:underline">حذف</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            totalEl.innerText = `$${total.toFixed(2)}`;
+        }
+
+        window.updateCartQty = (index, delta) => {
+            if (myCart[index].cartQty + delta > 0) {
+                myCart[index].cartQty += delta;
+            } else {
+                myCart.splice(index, 1);
+            }
+            updateCartBadge();
+            renderCartItems();
+        };
+
+        window.removeFromCart = (index) => {
+            myCart.splice(index, 1);
+            updateCartBadge();
+            renderCartItems();
+        };
+
+        // Checkout logic
+        document.getElementById('form-checkout').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (myCart.length === 0) return;
+
+            const city = document.getElementById('addr-city').value;
+            const district = document.getElementById('addr-district').value;
+            const street = document.getElementById('addr-street').value;
+            const compound = document.getElementById('addr-compound').value;
+
+            const btn = document.getElementById('btn-submit-order');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الطلب...';
+            btn.disabled = true;
+
+            try {
+                // Create an order for each item in cart
+                for (let item of myCart) {
+                    await addDoc(collection(db, 'orders'), {
+                        buyerId: currentUser.uid,
+                        buyerName: userData.name,
+                        sellerId: item.sellerId,
+                        productId: item.id,
+                        productName: item.name,
+                        price: item.price,
+                        quantity: item.cartQty,
+                        address: { city, district, street, compound },
+                        status: 'pending',
+                        createdAt: new Date().toISOString()
+                    });
+                }
+                
+                showToast('تم تأكيد طلبك بنجاح! شكراً لتسوقك معنا.', 'success');
+                myCart = [];
+                updateCartBadge();
+                document.getElementById('form-checkout').reset();
+                showBuyerHome();
+            } catch (err) {
+                console.error(err);
+                showToast('حدث خطأ أثناء إتمام الطلب', 'error');
+            } finally {
+                btn.innerHTML = 'تأكيد الطلب';
+                btn.disabled = false;
+            }
+        });
+
+    </script>
+</body>
+</html>
